@@ -16,7 +16,7 @@ from wawa_code import config
 
 HISTORY = config.HOME / "history"
 
-STYLE = Style.from_dict({"prompt": "bold ansimagenta"})
+STYLE = Style.from_dict({"prompt": "bold ansigreen"})
 
 bindings = KeyBindings()
 

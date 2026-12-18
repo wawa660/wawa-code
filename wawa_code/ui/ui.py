@@ -4,7 +4,6 @@ import os
 from rich.console import Console
 from rich.json import JSON
 from rich.markdown import Markdown
-from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
@@ -12,7 +11,12 @@ from wawa_code.tools.todo import MARKS
 from wawa_code.ui import prompt as line
 
 console = Console()
-TODO_STYLES = {"done": "dim strike", "in_progress": "bold magenta", "pending": "dim"}
+BANNER = """_
+__      ____ ___      ____ _        ___ ___   __| | ___ 
+\\ \\ /\\ / / _` \\ \\ /\\ / / _` |_____ / __/ _ \\ / _` |/ _ \\
+ \\ V  V / (_| |\\ V  V / (_| |_____| (_| (_) | (_| |  __/
+  \\_/\\_/ \\__,_| \\_/\\_/ \\__,_|      \\___\\___/ \\__,_|\\___|"""
+TODO_STYLES = {"done": "dim strike", "in_progress": "bold green", "pending": "dim"}
 MAX_RESULT_LINES = 8
 TOTALS = {}  # token usage summed over the session, shown on exit
 
@@ -28,31 +32,37 @@ def _row(mark, mark_style, body, indent=0):
     console.print(grid)
 
 
-def _panel(body, title, style="dim"):
+def _aside(body, title, style="dim"):
+    """A quiet inset block: a thin left rule and a small label, no box."""
+    accent = "green" if style == "green" else "dim"
+    title_style = "bold green" if style == "green" else "dim"
+    grid = Table.grid(padding=(0, 1))
+    grid.add_column(no_wrap=True)
+    grid.add_column()
+    rule = Text("│", style=accent)
+    grid.add_row(rule, Text(title, style=title_style))
+    grid.add_row(rule, body)
     console.print()
-    console.print(Panel(
-        body,
-        title=Text(title, style=f"italic {style}"),
-        title_align="left",
-        border_style=style,
-        expand=False,
-        padding=(0, 1),
-    ))
+    console.print(grid)
 
 
 # ---------------------------------------------------------------- input
 
 
 def banner(model, sandbox_name="none"):
-    body = Text.assemble(
-        ("✻ ", "bold magenta"), ("Wawa Code", "bold"), "\n\n",
-        ("model    ", "dim"), model or "unknown", "\n",
-        ("cwd      ", "dim"), os.getcwd(), "\n",
-        ("sandbox  ", "dim"), sandbox_name,
-    )
-    console.print(Panel(body, border_style="magenta", expand=False, padding=(0, 2)))
+    grid = Table.grid(padding=(0, 1))
+    grid.add_column(style="dim", justify="left")
+    grid.add_column()
+    grid.add_row("model: ", Text(model or "unknown", style="dim"))
+    grid.add_row("cwd: ", Text(os.getcwd(), style="dim"))
+    grid.add_row("sandbox: ", Text(sandbox_name, style="dim"))
+    console.print()
+    console.print(Text(BANNER, style="green"), soft_wrap=True)
+    console.print()
+    console.print(grid)
+    console.print()
     console.print(Text(
-        "  enter to send · opt+enter for a newline · /help for commands · empty line or ctrl+d to quit",
+        "enter to send | opt+enter for a newline | /help for commands | ctrl+d to quit",
         style="dim",
     ))
 
@@ -67,7 +77,7 @@ def prompt():
 
 def approve(reason):
     console.print()
-    _row("?", "bold yellow", Text(reason, style="bold yellow"))
+    _row("?", "dim", Text(reason, style="bold"))
     try:
         answer = line.read("  allow? (y/n) ").strip()
     except (EOFError, KeyboardInterrupt):
@@ -78,9 +88,9 @@ def approve(reason):
 def pick(title, rows):
     """Numbered list; returns the chosen index or None."""
     console.print()
-    _row("⏺", "bold magenta", Text(title, style="bold"))
+    _row("│", "green", Text(title, style="bold"))
     for i, row in enumerate(rows):
-        console.print(Text(f"  {i:>3}  {row}", style="dim"))
+        console.print(Text(f"   {i:>2}  {row}", style="dim"))
     try:
         answer = line.read("\n  number> ").strip()
     except (EOFError, KeyboardInterrupt):
@@ -97,7 +107,8 @@ def clear():
 
 def note(text):
     console.print()
-    console.print(Text(text, style="dim"))
+    body = "\n".join("  " + part for part in text.splitlines())
+    console.print(Text(body, style="dim"))
 
 
 def resumed(messages, label="resumed"):
@@ -124,7 +135,7 @@ def replay(messages):
 
 def user(text):
     console.print()
-    _row("❯", "bold magenta", Text(text.strip(), style="bold"))
+    _row("›", "green", Text(text.strip(), style="bold"))
 
 
 def thinking(label="Thinking…"):
@@ -133,20 +144,20 @@ def thinking(label="Thinking…"):
 
 def assistant(text):
     console.print()
-    _row("⏺", "bold green", Markdown(text))
+    _row("│", "green", Markdown(text))
 
 
 def injection(text):
-    _panel(Text(text.strip(), style="dim"), "late injection")
+    _aside(Text(text.strip(), style="dim"), "late injection")
 
 
 def debug(data):
-    _panel(JSON.from_data(data), "raw response", "yellow")
+    _aside(JSON.from_data(data), "raw response")
 
 
 def subagent(description):
     """Shown to you, never to the main agent - it only gets the report."""
-    _panel(Text(description.strip(), style="dim"), "subagent · own context", "magenta")
+    _aside(Text(description.strip(), style="dim"), "subagent · private context", "green")
 
 
 def compacted(before, messages):
@@ -155,14 +166,14 @@ def compacted(before, messages):
         "",
     )
     body = Markdown(summary.replace("<summary>", "").replace("</summary>", ""))
-    _panel(body, f"compacted · {before} → {len(messages)} messages", "yellow")
+    _aside(body, f"compacted · {before} → {len(messages)} messages")
 
 
 def todos(items):
     """The plan as a checklist. The raw tool output is never worth showing."""
     done = sum(1 for t in items if t["status"] == "done")
     console.print()
-    _row("⏺", "bold cyan", Text(f"todos {done}/{len(items)}", style="bold"))
+    _row("│", "green", Text(f"todos {done}/{len(items)}", style="bold"))
     for t in items:
         style = TODO_STYLES[t["status"]]
         _row("  " + MARKS[t["status"]], style, Text(t["content"], style=style))
@@ -174,13 +185,15 @@ def tool(name, args, result, error=False, nested=False):
     indent = 4 if nested else 0
     shown = args.get("command") or args.get("path") or ", ".join(f"{k}={v!r}" for k, v in args.items())
     console.print()
-    _row("⏺", "bold red" if error else "bold cyan", Text.assemble((name, "bold"), f"({shown})"), indent)
+    mark = "!" if error else "│"
+    mark_style = "bold" if error else "green"
+    _row(mark, mark_style, Text.assemble((name, "bold"), "  ", (shown, "dim")), indent)
 
     lines = str(result).rstrip().splitlines() or ["(no output)"]
     body = "\n".join(lines[:MAX_RESULT_LINES])
     if len(lines) > MAX_RESULT_LINES:
         body += f"\n… +{len(lines) - MAX_RESULT_LINES} lines"
-    _row("  ⎿", "dim", Text(body, style="red" if error else "dim"), indent)
+    _row("  │", "dim", Text(body, style="dim"), indent)
 
 
 def usage(u):
@@ -200,7 +213,7 @@ def summary():
         return
     table = Table.grid(padding=(0, 2))
     table.add_column(style="dim")
-    table.add_column(style="bold magenta", justify="right")
+    table.add_column(style="green", justify="right")
     for key, value in TOTALS.items():
         table.add_row(key.replace("_", " "), f"{value:,}")
     console.print()
@@ -209,4 +222,4 @@ def summary():
 
 def goodbye():
     summary()
-    console.print(Text("\n  bye 👋", style="dim"))
+    console.print(Text("\n  bye", style="dim"))
