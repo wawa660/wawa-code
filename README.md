@@ -1,6 +1,6 @@
 # wawa-code
 
-A minimal terminal coding agent: sandboxed tools, permissions, subagents, compaction and sessions.
+A coding agent built from scratch.
 
 ## Install
 
@@ -35,5 +35,3 @@ Type a prompt to start a turn, or use a slash command:
 | `/rewind` | jump back to an earlier point in the chat |
 | `/sessions` | open a past chat |
 | `/compact` | summarise history to free up context |
-
-Sessions and input history are kept in `~/.wawa-code`; a per-run log is written to `agent.log`.
