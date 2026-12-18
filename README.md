@@ -1,10 +1,12 @@
 # wawa-code
 
 A coding agent built from scratch.
+<img width="1919" height="797" alt="image" src="https://github.com/user-attachments/assets/44fec3d9-5343-42fc-8060-159ce104b59f" />
 
 ## Install
 
 ```sh
+
 pip install -e .
 ```
 
