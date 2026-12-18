@@ -23,4 +23,4 @@ COMPACT_AT = 0.85  # compact once the prompt crosses this much of the window
 COMPACT_TO = 0.35  # and cut back to this much, so it does not retrigger soon
 
 # UI customization
-PROMPT_SIGIL = os.getenv("PROMPT_SIGIL")
+PROMPT_SIGIL = os.getenv("PROMPT_SIGIL", ">>> ")

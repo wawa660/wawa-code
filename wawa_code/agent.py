@@ -33,7 +33,7 @@ def main():
     cli = parser.parse_args()
     if not (config.API_KEY and config.MODEL):
         parser.exit(1, (
-            "wawa-code: OPENROUTER_API_KEY and MODEL are not set.\n"
+            "wawa-code: API_KEY and MODEL are not set.\n"
             f"Put them in ./.env or {config.HOME / 'env'} (see .env.example).\n"
         ))
 

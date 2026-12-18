@@ -48,7 +48,7 @@ def _newline(event):
 SESSION = None
 
 
-def read(prompt="❯ "):
+def read(prompt=config.PROMPT_SIGIL):
     """Read one message. Raises EOFError on ctrl-d, like input() does."""
     global SESSION
     if SESSION is None:
